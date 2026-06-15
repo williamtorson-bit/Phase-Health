@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0F1620" />
+<meta name="description" content="Phase — a personal tracker for weight, fasting windows and low-carb learning." />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Phase" />
+<title>Phase — weight, fasting & low-carb</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0F1620; --surface:#18222E; --surface-2:#1F2C3B; --line:#27384A;
+    --text:#E6EDF3; --muted:#8B9AAB; --faint:#5C6E80;
+    --teal:#34D3C0; --teal-dim:#1F6F66;
+    --amber:#FFB845; --gold:#FFD36B;
+    --slate:#6C8197; --blue:#5FA8F0; --green:#5FD08A; --orange:#FF8A5B;
+    --danger:#FF6B6B;
+    --ring-track:#22303F;
+    --shadow:0 8px 30px rgba(0,0,0,.35);
+    --r:16px; --r-sm:10px;
+    --disp:"Space Grotesk",system-ui,sans-serif;
+    --body:"Inter",system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  html[data-theme="light"]{
+    --bg:#EEF2F6; --surface:#FFFFFF; --surface-2:#F4F7FA; --line:#E1E8EF;
+    --text:#16222E; --muted:#5A6B7B; --faint:#93A2B1;
+    --teal-dim:#BEEDE6; --ring-track:#E4EBF1;
+    --shadow:0 6px 24px rgba(20,40,60,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text); font-family:var(--body);
+    -webkit-font-smoothing:antialiased; line-height:1.5;
+    padding-bottom:calc(76px + env(safe-area-inset-bottom));
+  }
+  h1,h2,h3{font-family:var(--disp); font-weight:600; letter-spacing:-.01em; margin:0}
+  .mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit}
+  input,select,textarea{font-family:inherit; font-size:16px; color:var(--text)}
+  a{color:var(--teal)}
+
+  /* Layout */
+  header{
+    position:sticky; top:0; z-index:20; background:color-mix(in srgb,var(--bg) 86%, transparent);
+    backdrop-filter:blur(10px); border-bottom:1px solid var(--line);
+    padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{display:flex; align-items:center; gap:10px}
+  .brand .dot{width:22px; height:22px; border-radius:7px;
+    background:conic-gradient(from 180deg,var(--slate),var(--teal),var(--amber),var(--gold),var(--slate));}
+  .brand h1{font-size:19px}
+  .brand small{color:var(--muted); font-size:11px; display:block; margin-top:-2px; font-family:var(--body); letter-spacing:.02em}
+  .icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);
+    background:var(--surface); display:grid; place-items:center; font-size:17px}
+  .icon-btn:active{transform:scale(.94)}
+
+  main{max-width:560px; margin:0 auto; padding:18px 16px 30px}
+  .view{display:none; animation:fade .25s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
+    padding:18px; box-shadow:var(--shadow); margin-bottom:14px}
+  .card.tight{padding:14px}
+  .eyebrow{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); font-weight:600; margin-bottom:10px}
+  .row{display:flex; gap:12px}
+  .row.wrap{flex-wrap:wrap}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+
+  .stat{font-family:var(--mono); font-weight:700; line-height:1}
+  .stat-lg{font-size:42px}
+  .stat-md{font-size:26px}
+  .delta{font-family:var(--mono); font-weight:600; font-size:13px; padding:3px 8px; border-radius:20px; display:inline-flex; gap:4px; align-items:center}
+  .delta.down{color:var(--green); background:color-mix(in srgb,var(--green) 16%,transparent)}
+  .delta.up{color:var(--orange); background:color-mix(in srgb,var(--orange) 16%,transparent)}
+  .delta.flat{color:var(--muted); background:var(--surface-2)}
+  .label{color:var(--muted); font-size:13px}
+
+  /* Buttons */
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:13px 18px; border-radius:13px; font-weight:600; font-size:15px;
+    background:var(--surface-2); color:var(--text); border:1px solid var(--line); transition:.15s; width:100%}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--teal); color:#06201D; border-color:transparent}
+  .btn.amber{background:var(--amber); color:#3A2400; border-color:transparent}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:var(--danger); border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
+  .btn.sm{padding:9px 12px; font-size:13px; border-radius:10px; width:auto}
+
+  .field{margin-bottom:12px}
+  .field label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:500}
+  .input{width:100%; padding:13px 14px; background:var(--surface-2); border:1px solid var(--line);
+    border-radius:12px; outline:none; transition:.15s}
+  .input:focus{border-color:var(--teal)}
+  textarea.input{min-height:120px; resize:vertical; font-family:var(--mono); font-size:13px; line-height:1.6}
+  .seg{display:flex; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:4px; gap:4px}
+  .seg button{flex:1; padding:9px 6px; border-radius:9px; font-size:13px; font-weight:600; color:var(--muted)}
+  .seg button.on{background:var(--surface); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,.2)}
+
+  /* Bottom nav */
+  nav{position:fixed; bottom:0; left:0; right:0; z-index:30;
+    background:color-mix(in srgb,var(--bg) 92%, transparent); backdrop-filter:blur(14px);
+    border-top:1px solid var(--line); display:flex; justify-content:space-around;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom)); max-width:560px; margin:0 auto}
+  nav button{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+    color:var(--faint); font-size:10px; font-weight:600; padding:4px; transition:.15s}
+  nav button svg{width:23px; height:23px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+  nav button.on{color:var(--teal)}
+
+  /* Fasting ring */
+  .ring-wrap{display:flex; flex-direction:column; align-items:center; padding:6px 0 4px}
+  .ring{position:relative; width:228px; height:228px; border-radius:50%;
+    display:grid; place-items:center;
+    background:radial-gradient(closest-side,var(--surface) 70%, transparent 71%),
+              conic-gradient(var(--ring-color,var(--teal)) var(--pct,0%), var(--ring-track) 0);
+    transition:--pct .6s ease;}
+  .ring::before{content:""; position:absolute; inset:14px; border-radius:50%; background:var(--surface); border:1px solid var(--line)}
+  .ring-inner{position:relative; text-align:center}
+  .ring-inner .time{font-family:var(--mono); font-weight:700; font-size:34px; letter-spacing:-.02em}
+  .ring-inner .stage{font-family:var(--disp); font-weight:600; font-size:15px; margin-top:2px; color:var(--ring-color,var(--teal))}
+  .ring-inner .sub{font-size:11px; color:var(--muted); margin-top:3px}
+
+  /* Stage timeline */
+  .timeline{list-style:none; padding:0; margin:0}
+  .timeline li{display:flex; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); align-items:flex-start}
+  .timeline li:last-child{border-bottom:none}
+  .timeline .tl-dot{width:11px; height:11px; border-radius:50%; margin-top:5px; flex:none; background:var(--line)}
+  .timeline li.done .tl-dot{background:var(--teal)}
+  .timeline li.now{background:var(--surface-2); margin:0 -10px; padding:11px 10px; border-radius:10px}
+  .timeline li.now .tl-dot{background:var(--cur,var(--amber)); box-shadow:0 0 0 4px color-mix(in srgb,var(--cur,var(--amber)) 22%,transparent)}
+  .timeline .tl-h{font-family:var(--mono); font-size:12px; color:var(--muted); min-width:54px; flex:none}
+  .timeline .tl-t{font-weight:600; font-size:14px}
+  .timeline .tl-d{font-size:12px; color:var(--muted); margin-top:1px}
+  .pill{display:inline-block; font-size:10px; font-weight:700; padding:2px 7px; border-radius:20px; margin-left:6px;
+    background:color-mix(in srgb,var(--cur,var(--amber)) 22%,transparent); color:var(--cur,var(--amber)); vertical-align:middle}
+
+  /* Chart */
+  .chart-box{width:100%; overflow:hidden}
+  svg.chart{width:100%; height:auto; display:block; touch-action:none}
+  .chart text{font-family:var(--mono); fill:var(--faint); font-size:10px}
+  .chart .gl{stroke:var(--line); stroke-width:1}
+  .chart .ln{fill:none; stroke:var(--teal); stroke-width:2.4}
+  .chart .trend{fill:none; stroke:var(--amber); stroke-width:2; stroke-dasharray:5 5; opacity:.9}
+  .chart .pt{fill:var(--teal); stroke:var(--surface); stroke-width:1.5}
+  .chart .area{fill:url(#grad); opacity:.18}
+
+  /* Table */
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th{text-align:left; color:var(--faint); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.08em; padding:8px 6px; border-bottom:1px solid var(--line)}
+  td{padding:11px 6px; border-bottom:1px solid var(--line)}
+  td.mono{font-family:var(--mono)}
+  .del{color:var(--danger); font-size:12px; font-weight:600}
+  .empty{text-align:center; color:var(--muted); padding:34px 12px; font-size:14px}
+  .empty .big{font-size:30px; margin-bottom:8px; opacity:.7}
+
+  /* Learn accordion */
+  .acc{border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-bottom:10px; background:var(--surface)}
+  .acc>summary{padding:15px 16px; font-family:var(--disp); font-weight:600; font-size:15px; cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .acc>summary::-webkit-details-marker{display:none}
+  .acc>summary .chev{transition:.2s; color:var(--muted)}
+  .acc[open]>summary .chev{transform:rotate(180deg)}
+  .acc .body{padding:0 16px 16px; color:var(--muted); font-size:14px; line-height:1.65}
+  .acc .body strong{color:var(--text)}
+  .note{font-size:13px; color:var(--muted); line-height:1.6}
+  .callout{background:var(--surface-2); border:1px solid var(--line); border-left:3px solid var(--amber); border-radius:10px; padding:12px 14px; font-size:13px; color:var(--muted); line-height:1.6}
+  .callout strong{color:var(--text)}
+
+  /* Toast & modal */
+  .toast{position:fixed; left:50%; bottom:96px; transform:translateX(-50%) translateY(20px); opacity:0;
+    background:var(--text); color:var(--bg); padding:11px 18px; border-radius:30px; font-size:13px; font-weight:600;
+    z-index:60; transition:.3s; pointer-events:none; box-shadow:var(--shadow); max-width:90%}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  .scrim{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:50; display:none; align-items:flex-end; justify-content:center}
+  .scrim.show{display:flex}
+  .sheet{background:var(--surface); width:100%; max-width:560px; border-radius:20px 20px 0 0; padding:22px 18px calc(22px + env(safe-area-inset-bottom)); border:1px solid var(--line); animation:up .25s ease}
+  @keyframes up{from{transform:translateY(40px)}to{transform:none}}
+  .sheet h3{margin-bottom:14px; font-size:18px}
+  .sheet .handle{width:40px;height:4px;border-radius:4px;background:var(--line);margin:-8px auto 16px}
+
+  @media (prefers-reduced-motion: reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="dot"></div>
+    <div><h1>Phase</h1><small>weight · fasting · low-carb</small></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" title="Switch theme">🌙</button>
+</header>
+
+<main>
+  <!-- ============ DASHBOARD ============ -->
+  <section class="view active" id="v-home">
+    <div class="card">
+      <div class="eyebrow">Current weight</div>
+      <div class="row" style="align-items:flex-end; justify-content:space-between">
+        <div>
+          <span class="stat stat-lg" id="curWeight">—</span>
+          <span class="label mono" id="curUnit"></span>
+        </div>
+        <div style="text-align:right">
+          <div id="delta7" class="delta flat">—</div>
+          <div class="label" style="margin-top:6px; font-size:11px">vs 7-day avg</div>
+        </div>
+      </div>
+      <div class="chart-box" id="sparkBox" style="margin-top:14px"></div>
+      <div class="row" style="margin-top:14px; justify-content:space-between">
+        <div><div class="label">Since start</div><div class="mono" id="sinceStart" style="font-weight:600">—</div></div>
+        <div style="text-align:center"><div class="label">Entries</div><div class="mono" id="entryCount" style="font-weight:600">0</div></div>
+        <div style="text-align:right"><div class="label">Lowest</div><div class="mono" id="lowest" style="font-weight:600">—</div></div>
+      </div>
+    </div>
+
+    <div class="card" id="homeFastCard">
+      <div class="eyebrow">Fasting</div>
+      <div id="homeFastBody"></div>
+    </div>
+
+    <div class="card tight">
+      <div class="eyebrow">Quick add — today</div>
+      <div class="row">
+        <input class="input mono" id="quickW" type="number" inputmode="decimal" placeholder="weight" style="flex:1" />
+        <button class="btn primary" style="width:auto; padding:0 22px" onclick="quickAdd()">Log</button>
+      </div>
+    </div>
+    <button class="btn ghost" onclick="openWeightSheet()">Log with date or note…</button>
+  </section>
+
+  <!-- ============ WEIGHT ============ -->
+  <section class="view" id="v-weight">
+    <div class="card">
+      <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:10px">
+        <h2 style="font-size:18px">Trends</h2>
+        <button class="btn sm ghost" onclick="App.downloadChart()">⬇ Save graph</button>
+      </div>
+      <div class="seg" id="typeSeg" style="margin-bottom:10px">
+        <button data-g="trend" class="on">Line</button>
+        <button data-g="weekly">Weekly avg</button>
+        <button data-g="rate">Rate</button>
+      </div>
+      <div class="row" style="align-items:center; margin-bottom:14px; gap:8px">
+        <div class="seg" id="rangeSeg" style="flex:1">
+          <button data-r="30" class="on">30d</button>
+          <button data-r="90">90d</button>
+          <button data-r="365">1y</button>
+          <button data-r="0">All</button>
+        </div>
+        <button class="btn sm ghost" id="trendToggle" style="flex:none" onclick="App.toggleTrend()">Avg: on</button>
+      </div>
+      <div class="chart-box" id="chartBox"></div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card tight" style="margin:0"><div class="label">Total change</div><div class="mono stat-md" id="wTotal">—</div></div>
+        <div class="card tight" style="margin:0"><div class="label">Avg / week</div><div class="mono stat-md" id="wRate">—</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:12px">
+        <h2 style="font-size:18px">History</h2>
+        <div class="row" style="width:auto; gap:8px">
+          <button class="btn sm" onclick="openImport()">Import</button>
+          <button class="btn sm" onclick="App.exportCSV()">Export</button>
+        </div>
+      </div>
+      <div id="weightTable"></div>
+    </div>
+  </section>
+
+  <!-- ============ FASTING ============ -->
+  <section class="view" id="v-fast">
+    <div class="card">
+      <div class="ring-wrap">
+        <div class="ring" id="ring"><div class="ring-inner">
+          <div class="time" id="ringTime">0:00</div>
+          <div class="stage" id="ringStage">Not fasting</div>
+          <div class="sub" id="ringSub">Tap start when you begin</div>
+        </div></div>
+      </div>
+      <div id="fastControls" style="margin-top:16px"></div>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Metabolic timeline</div>
+      <ul class="timeline" id="stageList"></ul>
+      <p class="note" style="margin-top:12px">Timing is approximate and shifts with your activity, sleep and how low-carb you already eat. It's a guide, not a measurement.</p>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Fasting history</div>
+      <div class="row" style="justify-content:space-between; margin-bottom:14px">
+        <div><div class="label">Completed</div><div class="mono" id="fCount" style="font-weight:600; font-size:20px">0</div></div>
+        <div style="text-align:center"><div class="label">Longest</div><div class="mono" id="fLongest" style="font-weight:600; font-size:20px">—</div></div>
+        <div style="text-align:right"><div class="label">Average</div><div class="mono" id="fAvg" style="font-weight:600; font-size:20px">—</div></div>
+      </div>
+      <div id="fastHistory"></div>
+    </div>
+  </section>
+
+  <!-- ============ LEARN ============ -->
+  <section class="view" id="v-learn">
+    <div class="card" style="background:linear-gradient(135deg,var(--surface),var(--surface-2))">
+      <h2 style="font-size:20px; margin-bottom:6px">Low-carb, simply</h2>
+      <p class="note">Plain-language explainers on ketosis, fasting and doing low-carb in a way that's sustainable. Informational only — not a substitute for advice from your GP or a dietitian.</p>
+    </div>
+
+    <details class="acc"><summary>What "low-carb" actually means <span class="chev">⌄</span></summary>
+      <div class="body">Low-carb eating reduces foods that raise blood sugar quickly — sugar, bread, rice, pasta, most processed snacks — and leans on protein, vegetables and healthy fats instead. People use different intensities:
+      <br><br><strong>Moderate low-carb</strong> trims the obvious refined carbs but keeps some whole grains, fruit and legumes. It's flexible and easy to sustain.
+      <br><br><strong>Keto</strong> goes much lower on carbs so the body shifts toward burning fat for fuel. It's more restrictive and works best with a bit of planning.
+      <br><br>There's no single "right" level. The best version is the one you can keep up without feeling deprived.</div>
+    </details>
+
+    <details class="acc"><summary>How ketosis works <span class="chev">⌄</span></summary>
+      <div class="body">Normally your body runs on glucose from carbs. When carbs stay low (or during a longer fast), the liver starts converting fat into <strong>ketones</strong>, which your brain and muscles can use as fuel.
+      <br><br>That switch is "ketosis." Many people report steadier energy and fewer hunger swings once they're adapted, though the first week can feel flat while your body adjusts — sometimes called the "carb flu."
+      <br><br>You don't need to measure ketones to benefit. If you're curious, urine strips or a blood ketone meter exist, but they're optional.</div>
+    </details>
+
+    <details class="acc"><summary>The fasting stages, explained <span class="chev">⌄</span></summary>
+      <div class="body" id="learnStages"></div>
+    </details>
+
+    <details class="acc"><summary>Doing low-carb well <span class="chev">⌄</span></summary>
+      <div class="body">A few things that make it easier and steadier:
+      <br><br>• <strong>Lead with protein and vegetables</strong> at each meal — they keep you full.<br>
+      • <strong>Don't fear fat</strong> from whole foods (olive oil, eggs, fish, nuts, avocado).<br>
+      • <strong>Mind electrolytes</strong> — see the next section; this is the most common reason people feel rough early on.<br>
+      • <strong>Plan one or two default meals</strong> you enjoy and can repeat on busy days.<br>
+      • <strong>Go for sustainable, not extreme.</strong> Slower, steady change is far easier to keep than a crash.<br>
+      • <strong>Sleep and stress matter too</strong> — both affect appetite and energy more than people expect.</div>
+    </details>
+
+    <details class="acc"><summary>Electrolytes & hydration <span class="chev">⌄</span></summary>
+      <div class="body">When you cut carbs your body sheds water and, with it, sodium, potassium and magnesium. Low electrolytes — not lack of food — cause most early headaches, cramps and fatigue.
+      <br><br>Drink to thirst, salt your food a little more than usual, and include potassium- and magnesium-rich foods (leafy greens, avocado, nuts). If you have high blood pressure, kidney issues or take related medication, check with your doctor before adding salt.</div>
+    </details>
+
+    <details class="acc"><summary>Who should be cautious <span class="chev">⌄</span></summary>
+      <div class="body"><strong>Speak to a healthcare professional first</strong> if you're pregnant or breastfeeding, under 18, have diabetes (especially on insulin or sulfonylureas), have kidney, liver or heart conditions, take medication that may need dose changes, or have a history of disordered eating.
+      <br><br>Extended fasts (beyond ~24 hours) in particular are best done with medical guidance. Stop and seek help if you feel faint, very unwell, or unusually unwell rather than pushing through.</div>
+    </details>
+
+    <div class="callout" style="margin-top:4px">
+      <strong>A note on the bigger picture.</strong> Tracking can be a helpful tool, but if checking your weight or restricting food starts to feel distressing, all-consuming, or hard to control, that's worth taking seriously. In the UK, <strong>Beat</strong> offers free, confidential support (beateatingdisorders.org.uk). Your GP can help too. You deserve support, not just data.
+    </div>
+  </section>
+
+  <!-- ============ MORE / SETTINGS ============ -->
+  <section class="view" id="v-more">
+    <div class="card">
+      <div class="eyebrow">Units</div>
+      <div class="seg" id="unitSeg">
+        <button data-u="kg" class="on">kg</button>
+        <button data-u="lb">lb</button>
+        <button data-u="st">stone</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Optional target</div>
+      <p class="note" style="margin-bottom:10px">If a target helps you, set your own here. It only draws a quiet line on your chart — no countdowns or pressure.</p>
+      <div class="row">
+        <input class="input" id="targetInput" type="number" inputmode="decimal" placeholder="e.g. 78" />
+        <button class="btn" style="width:auto; padding:0 18px" onclick="App.saveTarget()">Save</button>
+      </div>
+      <button class="btn ghost sm" style="margin-top:8px" onclick="App.clearTarget()">Clear target</button>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Your data</div>
+      <p class="note" style="margin-bottom:12px">Everything stays on this device, in this browser. Back it up regularly — clearing your browser data will erase it.</p>
+      <div class="grid2">
+        <button class="btn" onclick="App.backup()">⬇ Backup (JSON)</button>
+        <button class="btn" onclick="document.getElementById('restoreFile').click()">⬆ Restore</button>
+      </div>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden />
+      <button class="btn danger" style="margin-top:12px" onclick="App.wipe()">Erase all data</button>
+    </div>
+
+    <div class="card" id="installCard" style="display:none">
+      <div class="eyebrow">Install</div>
+      <p class="note" style="margin-bottom:12px">Add Phase to your home screen for a full-screen, app-like experience.</p>
+      <button class="btn primary" id="installBtn">Add to home screen</button>
+      <p class="note" id="iosHint" style="margin-top:10px; display:none">On iPhone: tap the Share icon in Safari, then <strong>Add to Home Screen</strong>.</p>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">About</div>
+      <p class="note">Phase is a personal tracker for weight, fasting windows and low-carb learning. It's informational and not medical advice. For anything about your health, talk to your GP or a registered dietitian.</p>
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</button>
+  <button data-v="weight"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 4-7 5 6"/><path d="M3 20h18"/></svg>Weight</button>
+  <button data-v="fast"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Fasting</button>
+  <button data-v="learn"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19h15"/></svg>Learn</button>
+  <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="18" r="1.4"/></svg>More</button>
+</nav>
+
+<!-- sheets -->
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Phase — single-file health tracker
+   Storage: localStorage (per browser/device). Weights stored in kg.
+   ============================================================ */
+const LS = {
+  weights:'phase_weights', fasts:'phase_fasts', active:'phase_active_fast',
+  settings:'phase_settings'
+};
+const load = (k,f)=>{ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):f; }catch(e){ return f; } };
+const save = (k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ toast('Storage error'); } };
+
+const STAGES = [
+  {h:0,  name:'Fed',                 color:'var(--slate)',  desc:'Digesting your last meal. Blood sugar and insulin rise; the body runs on glucose.'},
+  {h:3,  name:'Settling',            color:'var(--blue)',   desc:'Insulin falls back toward baseline. Still mainly using glucose from food.'},
+  {h:8,  name:'Glycogen burning',    color:'var(--teal)',   desc:'Stored carbohydrate (glycogen) in the liver is being drawn down for energy.'},
+  {h:12, name:'Fat-burning begins',  color:'var(--green)',  desc:'Glycogen runs low, so the body leans more on fat. Light ketone production starts.'},
+  {h:16, name:'Ketosis building',    color:'var(--amber)',  desc:'Ketone levels climb and cellular cleanup (autophagy) starts to step up.'},
+  {h:24, name:'Deeper ketosis',      color:'var(--gold)',   desc:'Ketosis deepens, growth hormone rises and autophagy becomes more pronounced.'},
+  {h:48, name:'Extended fast',       color:'var(--orange)', desc:'Deep ketosis. Longer fasts carry more risk — best done with medical guidance.'}
+];
+
+let settings = load(LS.settings,{ unit:'kg', theme:'dark', trend:true, target:null, range:30 });
+
+/* ---------- units ---------- */
+const U = {
+  toKg:(v,u)=> u==='lb'? v/2.20462 : u==='st'? v*6.35029 : v,
+  fromKg:(kg,u)=> u==='lb'? kg*2.20462 : u==='st'? kg/6.35029 : kg,
+  label:()=> settings.unit,
+  fmt:(kg,dec=1)=> (U.fromKg(kg,settings.unit)).toFixed(dec),
+  fmtDelta:(kg)=>{ const v=U.fromKg(kg,settings.unit); return (v>=0?'+':'')+v.toFixed(1); }
+};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const localISO=d=>{ const x=new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
+const todayISO=()=> localISO(new Date());
+const fmtDate=iso=>{ const d=new Date(iso+'T00:00'); return d.toLocaleDateString(undefined,{day:'numeric',month:'short'}); };
+const fmtDateY=iso=>{ const d=new Date(iso+'T00:00'); return d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'2-digit'}); };
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200); }
+function hms(ms){ const s=Math.max(0,Math.floor(ms/1000)); const h=Math.floor(s/3600), m=Math.floor((s%3600)/60); return h+':'+String(m).padStart(2,'0'); }
+function durText(ms){ const h=ms/3600000; if(h<1) return Math.round(ms/60000)+'m'; return (h>=10?h.toFixed(0):h.toFixed(1))+'h'; }
+
+/* ============================================================ App ============================================================ */
+const App = {
+  weights: load(LS.weights,[]),   // [{date:'YYYY-MM-DD', kg:Number, note:''}]
+  fasts:   load(LS.fasts,[]),     // [{start,end}] epoch ms
+  active:  load(LS.active,null),  // {start, target} or null
+
+  init(){
+    this.applyTheme();
+    this.bindNav();
+    this.bindMisc();
+    this.renderStagesList();
+    this.renderLearnStages();
+    $('#unitSeg').querySelectorAll('button').forEach(b=>{
+      b.classList.toggle('on', b.dataset.u===settings.unit);
+      b.onclick=()=>{ settings.unit=b.dataset.u; save(LS.settings,settings); this.refreshAll(); $('#unitSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); };
+    });
+    $('#rangeSeg').querySelectorAll('button').forEach(b=>{
+      b.classList.toggle('on', +b.dataset.r===settings.range);
+      b.onclick=()=>{ settings.range=+b.dataset.r; save(LS.settings,settings); $('#rangeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); this.renderChart(); };
+    });
+    settings.graphType = settings.graphType||'trend';
+    $('#typeSeg').querySelectorAll('button').forEach(b=>{
+      b.classList.toggle('on', b.dataset.g===settings.graphType);
+      b.onclick=()=>this.setGraph(b.dataset.g);
+    });
+    if(settings.target!=null) $('#targetInput').value = +U.fromKg(settings.target,settings.unit).toFixed(1);
+    $('#trendToggle').textContent = 'Avg: '+(settings.trend?'on':'off');
+    this.refreshAll();
+    this.tickFast(); setInterval(()=>this.tickFast(),1000);
+  },
+
+  bindNav(){
+    document.querySelectorAll('#nav button').forEach(b=>{
+      b.onclick=()=>{
+        document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+        document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+        $('#v-'+b.dataset.v).classList.add('active');
+        window.scrollTo({top:0,behavior:'smooth'});
+      };
+    });
+  },
+  bindMisc(){
+    $('#themeBtn').onclick=()=>{ settings.theme = settings.theme==='dark'?'light':'dark'; save(LS.settings,settings); this.applyTheme(); this.renderChart(); };
+    $('#restoreFile').onchange=e=>this.restore(e);
+  },
+  applyTheme(){
+    document.documentElement.dataset.theme=settings.theme;
+    $('#themeBtn').textContent = settings.theme==='dark'?'☀️':'🌙';
+    document.querySelector('meta[name=theme-color]').content = settings.theme==='dark'?'#0F1620':'#EEF2F6';
+  },
+
+  refreshAll(){ this.renderHome(); this.renderChart(); this.renderTable(); this.renderFastHistory(); this.renderHomeFast(); },
+
+  /* ---------- weight: add/edit/delete ---------- */
+  sorted(){ return [...this.weights].sort((a,b)=>a.date<b.date?-1:1); },
+
+  addWeight(date, val, note){
+    const kg = U.toKg(parseFloat(val), settings.unit);
+    if(!date || !isFinite(kg) || kg<=0){ toast('Enter a valid weight'); return false; }
+    const i = this.weights.findIndex(w=>w.date===date);
+    if(i>=0) this.weights[i]={date,kg,note:note||this.weights[i].note||''};
+    else this.weights.push({date,kg,note:note||''});
+    save(LS.weights,this.weights); this.refreshAll(); toast(i>=0?'Updated':'Logged'); return true;
+  },
+  delWeight(date){ this.weights=this.weights.filter(w=>w.date!==date); save(LS.weights,this.weights); this.refreshAll(); toast('Removed'); },
+
+  /* ---------- stats ---------- */
+  movingAvg(arr,win=7){
+    return arr.map((p,i)=>{ const s=Math.max(0,i-win+1); const slice=arr.slice(s,i+1); const m=slice.reduce((a,b)=>a+b.kg,0)/slice.length; return {date:p.date,kg:m}; });
+  },
+  renderHome(){
+    const s=this.sorted();
+    const qw=$('#quickW'); if(qw) qw.placeholder='weight ('+U.label()+')';
+    if(!s.length){ $('#curWeight').textContent='—'; $('#curUnit').textContent=''; $('#delta7').textContent='—'; $('#delta7').className='delta flat'; $('#sinceStart').textContent='—'; $('#entryCount').textContent='0'; $('#lowest').textContent='—'; $('#sparkBox').innerHTML=''; return; }
+    const cur=s[s.length-1];
+    $('#curWeight').textContent=U.fmt(cur.kg); $('#curUnit').textContent=' '+U.label();
+    // vs 7-day avg
+    const recent=s.slice(-8,-1); // up to 7 before current
+    if(recent.length){
+      const avg=recent.reduce((a,b)=>a+b.kg,0)/recent.length;
+      const d=cur.kg-avg; const el=$('#delta7');
+      const av=U.fromKg(Math.abs(d),settings.unit).toFixed(1);
+      el.textContent=(d<=-0.05?'▼ ':d>=0.05?'▲ ':'')+av+' '+U.label();
+      el.className='delta '+(d<-0.05?'down':d>0.05?'up':'flat');
+    } else { $('#delta7').textContent='—'; $('#delta7').className='delta flat'; }
+    $('#sinceStart').textContent=U.fmtDelta(cur.kg-s[0].kg)+' '+U.label();
+    $('#entryCount').textContent=s.length;
+    const lo=s.reduce((m,w)=>w.kg<m.kg?w:m,s[0]);
+    $('#lowest').textContent=U.fmt(lo.kg)+' '+U.label();
+    this.renderSpark(s.slice(-30));
+  },
+
+  renderSpark(data){
+    const box=$('#sparkBox'); if(data.length<2){ box.innerHTML=''; return; }
+    const W=480,H=70,p=4; const xs=data.map((_,i)=>p+i*(W-2*p)/(data.length-1));
+    const mn=Math.min(...data.map(d=>d.kg)), mx=Math.max(...data.map(d=>d.kg)), rng=(mx-mn)||1;
+    const ys=data.map(d=>H-p-(d.kg-mn)/rng*(H-2*p));
+    const path=xs.map((x,i)=>(i?'L':'M')+x.toFixed(1)+' '+ys[i].toFixed(1)).join(' ');
+    box.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path class="ln" d="${path}"/></svg>`;
+  },
+
+  /* ---------- main chart ---------- */
+  toggleTrend(){ settings.trend=!settings.trend; save(LS.settings,settings); $('#trendToggle').textContent='Avg: '+(settings.trend?'on':'off'); this.renderChart(); },
+  setGraph(g){ settings.graphType=g; save(LS.settings,settings); document.querySelectorAll('#typeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.g===g)); this.renderChart(); },
+
+  filteredWeights(){
+    let s=this.sorted();
+    if(settings.range>0){ const cut=Date.now()-settings.range*86400000; s=s.filter(w=>new Date(w.date+'T00:00').getTime()>=cut); }
+    return s;
+  },
+  chartColors(){
+    const cs=getComputedStyle(document.documentElement); const g=n=>(cs.getPropertyValue(n)||'').trim()||'#888';
+    return {teal:g('--teal'),amber:g('--amber'),line:g('--line'),surface:g('--surface'),text:g('--text'),faint:g('--faint'),green:g('--green'),orange:g('--orange'),tealdim:g('--teal-dim')};
+  },
+  weeklyAverages(s){
+    const map=new Map();
+    for(const w of s){ const ws=weekStart(new Date(w.date+'T00:00')); const k=ws.getTime(); if(!map.has(k)) map.set(k,{sum:0,n:0,start:ws}); const o=map.get(k); o.sum+=w.kg; o.n++; }
+    return [...map.values()].sort((a,b)=>a.start-b.start).map(o=>({kg:o.sum/o.n,start:o.start}));
+  },
+
+  // returns {empty,emptyHTML} or {inner,W,H}
+  buildPlot(type, C){
+    const W=520,H=240, pl=46,pr=16,pt=14,pb=30;
+    const lbl=v=>U.fromKg(v,settings.unit).toFixed(1);
+    const TX=(x,y,t,a='middle',f=C.faint,sz=10)=>`<text x="${x}" y="${y}" text-anchor="${a}" style="fill:${f};font-family:monospace;font-size:${sz}px">${t}</text>`;
+    const empt=(ic,msg)=>({empty:true, emptyHTML:`<div class="empty"><div class="big">${ic}</div>${msg}</div>`});
+    const md=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short'});
+
+    if(type==='trend'){
+      const s=this.filteredWeights();
+      if(s.length<2) return empt('📈','Log at least two weigh-ins to see your trend.');
+      const t0=new Date(s[0].date+'T00:00').getTime(), t1=new Date(s.at(-1).date+'T00:00').getTime(), tr=(t1-t0)||1;
+      const tgt=settings.target; let mn=Math.min(...s.map(d=>d.kg)), mx=Math.max(...s.map(d=>d.kg));
+      if(tgt!=null){ mn=Math.min(mn,tgt); mx=Math.max(mx,tgt); }
+      const pad=(mx-mn)*0.12||1; mn-=pad; mx+=pad; const vr=(mx-mn)||1;
+      const X=t=>pl+(t-t0)/tr*(W-pl-pr), Y=v=>pt+(mx-v)/vr*(H-pt-pb);
+      const pts=s.map(d=>({x:X(new Date(d.date+'T00:00').getTime()), y:Y(d.kg), d}));
+      const line=pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+      const area=`${line} L ${pts.at(-1).x.toFixed(1)} ${H-pb} L ${pts[0].x.toFixed(1)} ${H-pb} Z`;
+      let grid=''; for(let i=0;i<=3;i++){ const v=mn+vr*i/3, y=Y(v); grid+=`<line x1="${pl}" y1="${y.toFixed(1)}" x2="${W-pr}" y2="${y.toFixed(1)}" stroke="${C.line}" stroke-width="1"/>`+TX(pl-6,y+3,lbl(v),'end'); }
+      const xl=[s[0],s[Math.floor(s.length/2)],s.at(-1)].map(d=>TX(X(new Date(d.date+'T00:00').getTime()),H-10,fmtDate(d.date))).join('');
+      let trend=''; if(settings.trend && s.length>=4){ const ma=this.movingAvg(s,7); trend=`<path fill="none" stroke="${C.amber}" stroke-width="2" stroke-dasharray="5 5" d="${ma.map((d,i)=>(i?'L':'M')+X(new Date(d.date+'T00:00').getTime()).toFixed(1)+' '+Y(d.kg).toFixed(1)).join(' ')}"/>`; }
+      let tline=''; if(tgt!=null){ const y=Y(tgt); tline=`<line x1="${pl}" y1="${y.toFixed(1)}" x2="${W-pr}" y2="${y.toFixed(1)}" stroke="${C.tealdim}" stroke-width="1.5" stroke-dasharray="2 4"/>`+TX(W-pr,y-4,'target '+lbl(tgt),'end',C.teal); }
+      const dots=pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${C.teal}" stroke="${C.surface}" stroke-width="1.5"><title>${fmtDateY(p.d.date)} · ${U.fmt(p.d.kg)} ${U.label()}${p.d.note?' · '+escapeHTML(p.d.note):''}</title></circle>`).join('');
+      return {inner:`${grid}${xl}<path fill="${C.teal}" opacity="0.14" d="${area}"/>${tline}${trend}<path fill="none" stroke="${C.teal}" stroke-width="2.4" d="${line}"/>${dots}`, W, H};
+    }
+
+    if(type==='weekly'){
+      const wk=this.weeklyAverages(this.filteredWeights());
+      if(wk.length<2) return empt('📊','Need at least two weeks of weigh-ins for a weekly view.');
+      let mn=Math.min(...wk.map(d=>d.kg)), mx=Math.max(...wk.map(d=>d.kg));
+      const pad=(mx-mn)*0.15||1; mn-=pad; mx+=pad; const vr=(mx-mn)||1;
+      const Y=v=>pt+(mx-v)/vr*(H-pt-pb);
+      const n=wk.length, gap=6, bw=Math.max(3,(W-pl-pr-gap*(n-1))/n);
+      let grid=''; for(let i=0;i<=3;i++){ const v=mn+vr*i/3, y=Y(v); grid+=`<line x1="${pl}" y1="${y.toFixed(1)}" x2="${W-pr}" y2="${y.toFixed(1)}" stroke="${C.line}" stroke-width="1"/>`+TX(pl-6,y+3,lbl(v),'end'); }
+      const bars=wk.map((d,i)=>{ const x=pl+i*(bw+gap), y=Y(d.kg), h=(H-pb)-y; return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" rx="2" fill="${C.teal}" opacity="0.85"><title>w/c ${md(d.start)} · ${lbl(d.kg)} ${U.label()}</title></rect>`; }).join('');
+      const xl=[...new Set([0,Math.floor(n/2),n-1])].map(i=>TX(pl+i*(bw+gap)+bw/2,H-10,md(wk[i].start))).join('');
+      return {inner:`${grid}${bars}${xl}`, W, H};
+    }
+
+    // rate of change (week over week)
+    const wk=this.weeklyAverages(this.filteredWeights());
+    if(wk.length<2) return empt('📊','Need at least two weeks of weigh-ins to show rate of change.');
+    const diffs=wk.slice(1).map((d,i)=>({v:d.kg-wk[i].kg, start:d.start}));
+    const top=Math.max(0.1,...diffs.map(d=>Math.abs(d.v)))*1.25;
+    const Y=v=>pt+(top-v)/(2*top)*(H-pt-pb); const zero=Y(0);
+    let grid=''; [top,top/2,0,-top/2,-top].forEach(v=>{ const y=Y(v); grid+=`<line x1="${pl}" y1="${y.toFixed(1)}" x2="${W-pr}" y2="${y.toFixed(1)}" stroke="${C.line}" stroke-width="${v===0?1.5:1}"/>`+TX(pl-6,y+3,(v>0?'+':'')+U.fromKg(v,settings.unit).toFixed(1),'end'); });
+    const n=diffs.length, gap=6, bw=Math.max(3,(W-pl-pr-gap*(n-1))/n);
+    const bars=diffs.map((d,i)=>{ const x=pl+i*(bw+gap), y=Y(d.v), down=d.v<0, col=down?C.green:C.orange, t_=Math.min(y,zero), h=Math.max(1,Math.abs(y-zero)); return `<rect x="${x.toFixed(1)}" y="${t_.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${col}" opacity="0.85"><title>w/c ${md(d.start)} · ${(d.v>0?'+':'')}${U.fromKg(d.v,settings.unit).toFixed(2)} ${U.label()}/wk</title></rect>`; }).join('');
+    const xl=[...new Set([0,Math.floor(n/2),n-1])].map(i=>TX(pl+i*(bw+gap)+bw/2,H-10,md(diffs[i].start))).join('');
+    return {inner:`${grid}${bars}${xl}`, W, H};
+  },
+
+  renderChart(){
+    const box=$('#chartBox'); const type=settings.graphType||'trend';
+    const tt=$('#trendToggle'); if(tt) tt.style.display = type==='trend'?'':'none';
+    const r=this.buildPlot(type, this.chartColors());
+    box.innerHTML = r.empty ? r.emptyHTML : `<svg class="chart" viewBox="0 0 ${r.W} ${r.H}">${r.inner}</svg>`;
+    const s=this.filteredWeights();
+    if(s.length>=2){ const total=s.at(-1).kg-s[0].kg; const days=((new Date(s.at(-1).date+'T00:00'))-(new Date(s[0].date+'T00:00')))/86400000||1; const perWk=total/days*7; $('#wTotal').textContent=U.fmtDelta(total)+' '+U.label(); $('#wRate').textContent=U.fmtDelta(perWk)+' '+U.label(); }
+    else { $('#wTotal').textContent='—'; $('#wRate').textContent='—'; }
+  },
+
+  downloadChart(){
+    const type=settings.graphType||'trend'; const C=this.chartColors(); const r=this.buildPlot(type,C);
+    if(r.empty){ toast('Nothing to graph yet'); return; }
+    const titleH=48, footH=22, W=r.W, H=r.H+titleH+footH;
+    const title={trend:'Weight trend',weekly:'Weekly average',rate:'Weekly rate of change'}[type];
+    const rngLbl={30:'last 30 days',90:'last 90 days',365:'last year',0:'all time'}[settings.range]||'';
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`+
+      `<rect width="${W}" height="${H}" fill="${C.surface}"/>`+
+      `<text x="20" y="30" font-family="sans-serif" font-size="19" font-weight="700" fill="${C.text}">${title}</text>`+
+      `<text x="20" y="${titleH-6}" font-family="monospace" font-size="11" fill="${C.faint}">${rngLbl} · ${U.label()} · ${todayISO()}</text>`+
+      `<g transform="translate(0,${titleH})">${r.inner}</g>`+
+      `<text x="${W-16}" y="${H-8}" text-anchor="end" font-family="sans-serif" font-size="11" font-weight="600" fill="${C.faint}">Phase</text></svg>`;
+    svgToPng(svg, W, H, 2, 'phase-'+type+'-'+todayISO()+'.png');
+  },
+
+  renderTable(){
+    const box=$('#weightTable'); const s=this.sorted().reverse();
+    if(!s.length){ box.innerHTML=`<div class="empty"><div class="big">⚖️</div>No weigh-ins yet. Log one from the home tab, or import your history.</div>`; return; }
+    let rows=s.slice(0,200).map(w=>`<tr><td class="mono">${fmtDateY(w.date)}</td><td class="mono">${U.fmt(w.kg)} ${U.label()}</td><td style="color:var(--muted)">${w.note?escapeHTML(w.note):''}</td><td style="text-align:right"><button class="del" onclick="App.delWeight('${w.date}')">delete</button></td></tr>`).join('');
+    box.innerHTML=`<table><thead><tr><th>Date</th><th>Weight</th><th>Note</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  },
+
+  exportCSV(){
+    if(!this.weights.length){ toast('Nothing to export'); return; }
+    const rows=[['date','weight_'+settings.unit,'note'], ...this.sorted().map(w=>[w.date,U.fmt(w.kg),(w.note||'').replace(/,/g,';')])];
+    const csv=rows.map(r=>r.join(',')).join('\n');
+    download('phase-weights-'+todayISO()+'.csv', csv, 'text/csv');
+  },
+
+  /* ---------- import (paste or file) ---------- */
+  parseImport(text){
+    const out=[]; const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    for(const line of lines){
+      const parts=line.split(/[,;\t]+|\s{2,}|\s(?=\d{4}-)/).map(p=>p.trim()).filter(Boolean);
+      let date=null, num=null;
+      for(const p of parts){
+        const d=parseDate(p); if(d && !date){ date=d; continue; }
+        const n=parseFloat(p.replace(/[^\d.\-]/g,'')); if(isFinite(n) && n>0 && n<1000 && num===null){ num=n; }
+      }
+      // fallback: try whole-line split on single space
+      if((date===null||num===null) && parts.length===1){
+        const sp=line.split(/\s+/);
+        for(const p of sp){ const d=parseDate(p); if(d&&!date)date=d; const n=parseFloat(p); if(isFinite(n)&&n>0&&n<1000&&num===null)num=n; }
+      }
+      if(/date/i.test(line)&&/weight/i.test(line)) continue; // header
+      if(date && num!==null) out.push({date, val:num});
+    }
+    return out;
+  },
+  applyImport(parsed, unit){
+    let added=0;
+    for(const r of parsed){
+      const kg=U.toKg(r.val,unit);
+      if(!isFinite(kg)||kg<=0) continue;
+      const i=this.weights.findIndex(w=>w.date===r.date);
+      if(i>=0) this.weights[i].kg=kg; else this.weights.push({date:r.date,kg,note:''});
+      added++;
+    }
+    save(LS.weights,this.weights); this.refreshAll();
+    return added;
+  },
+
+  /* ---------- target ---------- */
+  saveTarget(){ const v=parseFloat($('#targetInput').value); if(!isFinite(v)||v<=0){ toast('Enter a number'); return; } settings.target=U.toKg(v,settings.unit); save(LS.settings,settings); this.renderChart(); toast('Target saved'); },
+  clearTarget(){ settings.target=null; $('#targetInput').value=''; save(LS.settings,settings); this.renderChart(); toast('Target cleared'); },
+
+  /* ---------- fasting ---------- */
+  stageFor(h){ let cur=STAGES[0]; for(const s of STAGES){ if(h>=s.h) cur=s; } return cur; },
+  startFast(target, name){ this.active={start:Date.now(), target:target||16, name:(name||'').trim()}; save(LS.active,this.active); window._fastName=''; this._idle=false; this.renderFastControls(); this.tickFast(); this.renderHomeFast(); toast('Fast started'); },
+  endFast(){
+    if(!this.active) return;
+    const f={start:this.active.start, end:Date.now(), name:this.active.name||'', target:this.active.target};
+    if(f.end-f.start>60000){ this.fasts.push(f); save(LS.fasts,this.fasts); }
+    this.active=null; save(LS.active,this.active); this._idle=true;
+    this.renderFastControls(); this.tickFast(); this.renderFastHistory(); this.renderHomeFast();
+    toast('Fast ended — '+durText(f.end-f.start));
+  },
+  setTarget(t){ if(this.active){ this.active.target=t; save(LS.active,this.active); this.renderFastControls(); this.tickFast(); } },
+
+  tickFast(){
+    const ring=$('#ring'); const idle=!this.active;
+    if(this._idle===undefined || this._idle!==idle){ this._idle=idle; this.renderFastControls(); }
+    if(idle){
+      $('#ringTime').textContent='0:00'; $('#ringStage').textContent='Not fasting'; $('#ringSub').textContent='Choose a window and start';
+      ring.style.setProperty('--pct','0%'); ring.style.setProperty('--ring-color','var(--teal)');
+      this.markStages(0); return;
+    }
+    const ms=Date.now()-this.active.start, h=ms/3600000, tgt=this.active.target, st=this.stageFor(h);
+    $('#ringTime').textContent=hms(ms); $('#ringStage').textContent=st.name;
+    const cd = h>=tgt ? ('+'+durText(ms-tgt*3600000)+' over '+tgt+'h') : (durText(tgt*3600000-ms)+' to '+tgt+'h');
+    $('#ringSub').textContent = this.active.name ? (this.active.name+' · '+cd) : cd;
+    ring.style.setProperty('--pct',Math.min(100,h/tgt*100).toFixed(1)+'%');
+    ring.style.setProperty('--ring-color',st.color);
+    this.markStages(h);
+  },
+
+  renderFastControls(){
+    const ctrl=$('#fastControls'); if(!ctrl) return;
+    if(!this.active){
+      if(!window._tgt) window._tgt=16;
+      const presets=[16,18,20,24,36], custom=!presets.includes(window._tgt);
+      const nameVal = window._fastName ? escapeHTML(window._fastName) : '';
+      ctrl.innerHTML=`
+        <div class="field" style="margin-bottom:10px"><label>Name this fast (optional)</label>
+          <input class="input" id="fastName" value="${nameVal}" oninput="window._fastName=this.value" placeholder="e.g. Weekday 16:8, OMAD, 48h reset"></div>
+        <div class="label" style="margin-bottom:8px">Fasting window</div>
+        <div class="seg" id="tgtSeg">${presets.map(t=>`<button data-t="${t}" class="${t===window._tgt?'on':''}">${t}h</button>`).join('')}<button data-t="custom" class="${custom?'on':''}">${custom?window._tgt+'h':'Custom'}</button></div>
+        <button class="btn primary" style="margin-top:12px" onclick="App.startFast(window._tgt||16, (document.getElementById('fastName')||{}).value)">Start fast</button>`;
+      $('#tgtSeg').querySelectorAll('button').forEach(b=>{ b.onclick=()=>{ if(b.dataset.t==='custom'){ pickCustomHours(h=>{ window._tgt=h; App.renderFastControls(); }); return; } window._tgt=+b.dataset.t; App.renderFastControls(); }; });
+    } else {
+      const tgt=this.active.target, presets=[16,18,20,24,36,48], custom=!presets.includes(tgt);
+      ctrl.innerHTML=`
+        ${this.active.name?`<div class="eyebrow" style="margin-bottom:10px">“${escapeHTML(this.active.name)}”</div>`:''}
+        <button class="btn amber" onclick="App.endFast()">End fast</button>
+        <div class="label" style="margin-top:14px; margin-bottom:6px">Adjust window</div>
+        <div class="seg" id="tgtSeg2">${presets.map(t=>`<button data-t="${t}" class="${t===tgt?'on':''}">${t}h</button>`).join('')}<button data-t="custom" class="${custom?'on':''}">${custom?tgt+'h':'Custom'}</button></div>`;
+      $('#tgtSeg2').querySelectorAll('button').forEach(b=>{ b.onclick=()=>{ if(b.dataset.t==='custom'){ pickCustomHours(h=>App.setTarget(h)); return; } App.setTarget(+b.dataset.t); }; });
+    }
+  },
+
+  markStages(h){
+    const cur=this.stageFor(h);
+    document.querySelectorAll('#stageList li').forEach((li,i)=>{
+      const s=STAGES[i]; const next=STAGES[i+1];
+      li.classList.toggle('done', this.active && h>=(next?next.h:s.h));
+      const isNow = this.active && h>=s.h && (!next || h<next.h);
+      li.classList.toggle('now', !!isNow);
+      if(isNow){ li.style.setProperty('--cur',s.color); }
+      const pill=li.querySelector('.pill'); if(pill) pill.style.display=isNow?'inline-block':'none';
+    });
+  },
+  renderStagesList(){
+    $('#stageList').innerHTML=STAGES.map((s,i)=>{
+      const next=STAGES[i+1];
+      const range = next? `${s.h}–${next.h}h` : `${s.h}h+`;
+      return `<li><span class="tl-dot"></span><span class="tl-h">${range}</span><div><div class="tl-t">${s.name}<span class="pill" style="display:none">now</span></div><div class="tl-d">${s.desc}</div></div></li>`;
+    }).join('');
+  },
+  renderLearnStages(){
+    $('#learnStages').innerHTML = STAGES.map((s,i)=>{ const n=STAGES[i+1]; const r=n?`${s.h}–${n.h}h`:`${s.h}h+`; return `<strong>${r} — ${s.name}.</strong> ${s.desc}`; }).join('<br><br>');
+  },
+  renderFastHistory(){
+    const box=$('#fastHistory'); const f=[...this.fasts].sort((a,b)=>b.start-a.start);
+    $('#fCount').textContent=f.length;
+    if(f.length){
+      const durs=f.map(x=>x.end-x.start);
+      $('#fLongest').textContent=durText(Math.max(...durs));
+      $('#fAvg').textContent=durText(durs.reduce((a,b)=>a+b,0)/durs.length);
+    } else { $('#fLongest').textContent='—'; $('#fAvg').textContent='—'; }
+    if(!f.length){ box.innerHTML=`<div class="empty"><div class="big">⏱</div>No completed fasts yet.</div>`; return; }
+    box.innerHTML=`<table><tbody>${f.slice(0,40).map(x=>{
+      const d=new Date(x.start); const dur=x.end-x.start; const reached=this.stageFor(dur/3600000).name;
+      return `<tr><td class="mono">${d.toLocaleDateString(undefined,{day:'numeric',month:'short'})}</td><td class="mono" style="font-weight:600">${durText(dur)}</td><td style="color:var(--muted)">${x.name?escapeHTML(x.name):reached}</td></tr>`;
+    }).join('')}</tbody></table>`;
+  },
+  renderHomeFast(){
+    const body=$('#homeFastBody');
+    if(this.active){
+      const ms=Date.now()-this.active.start; const st=this.stageFor(ms/3600000);
+      body.innerHTML=`<div class="row" style="justify-content:space-between; align-items:center">
+        <div>${this.active.name?`<div class="label" style="margin-bottom:2px">${escapeHTML(this.active.name)}</div>`:''}<div class="stat stat-md" id="homeTimer">${hms(ms)}</div><div class="label" style="color:${st.color}">${st.name} · ${this.active.target}h target</div></div>
+        <button class="btn amber" style="width:auto;padding:11px 18px" onclick="App.endFast()">End</button></div>`;
+    } else {
+      body.innerHTML=`<div class="row" style="justify-content:space-between; align-items:center">
+        <div class="label">Not fasting right now.</div>
+        <button class="btn primary" style="width:auto;padding:11px 18px" onclick="App.startFast(16,'')">Start 16h</button></div>`;
+    }
+  },
+
+  /* ---------- backup / restore / wipe ---------- */
+  backup(){ download('phase-backup-'+todayISO()+'.json', JSON.stringify({weights:this.weights,fasts:this.fasts,active:this.active,settings},null,2),'application/json'); },
+  restore(e){
+    const file=e.target.files[0]; if(!file) return;
+    const r=new FileReader();
+    r.onload=()=>{ try{ const d=JSON.parse(r.result);
+      if(Array.isArray(d.weights)) this.weights=d.weights;
+      if(Array.isArray(d.fasts)) this.fasts=d.fasts;
+      if('active' in d) this.active=d.active;
+      if(d.settings && typeof d.settings==='object') settings=Object.assign(settings,d.settings);
+      save(LS.weights,this.weights); save(LS.fasts,this.fasts); save(LS.active,this.active); save(LS.settings,settings);
+      location.reload();
+    }catch(err){ toast('Could not read that file'); } };
+    r.readAsText(file); e.target.value='';
+  },
+  wipe(){
+    sheet(`<h3>Erase everything?</h3><p class="note" style="margin-bottom:18px">This deletes all weigh-ins, fasts and settings on this device. It can't be undone. Consider a backup first.</p>
+    <button class="btn danger" onclick="App._wipe()">Yes, erase all</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">Cancel</button>`);
+  },
+  _wipe(){ [LS.weights,LS.fasts,LS.active,LS.settings].forEach(k=>localStorage.removeItem(k)); location.reload(); }
+};
+
+/* ---------- date parsing ---------- */
+function parseDate(s){
+  s=s.trim();
+  let m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return iso(m[1],m[2],m[3]);
+  if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return iso(m[3],m[2],m[1]); // dd/mm/yyyy (UK)
+  if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/))) return iso('20'+m[3],m[2],m[1]);
+  if((m=s.match(/^(\d{1,2})[.\-](\d{1,2})[.\-](\d{4})$/))) return iso(m[3],m[2],m[1]);
+  // "12 Jan 2024" / "Jan 12 2024"
+  const d=new Date(s); if(!isNaN(d) && /\d{4}/.test(s) && /[A-Za-z]/.test(s)) return localISO(d);
+  return null;
+}
+function iso(y,mo,d){ y=+y; mo=+mo; d=+d; if(mo<1||mo>12||d<1||d>31) return null; return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+
+/* ---------- sheets ---------- */
+function sheet(html){ $('#sheet').innerHTML='<div class="handle"></div>'+html; $('#scrim').classList.add('show'); }
+function closeSheet(){ $('#scrim').classList.remove('show'); }
+$('#scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') closeSheet(); });
+
+function openWeightSheet(){
+  sheet(`<h3>Log weight</h3>
+    <div class="field"><label>Date</label><input class="input" type="date" id="wsDate" value="${todayISO()}" max="${todayISO()}"></div>
+    <div class="field"><label>Weight (${U.label()})</label><input class="input mono" type="number" inputmode="decimal" id="wsVal" placeholder="e.g. 82.4" autofocus></div>
+    <div class="field"><label>Note (optional)</label><input class="input" id="wsNote" placeholder="e.g. after run, morning"></div>
+    <button class="btn primary" onclick="submitWeight()">Save</button>`);
+  setTimeout(()=>$('#wsVal').focus(),120);
+  $('#wsVal').addEventListener('keydown',e=>{ if(e.key==='Enter') submitWeight(); });
+}
+function submitWeight(){ if(App.addWeight($('#wsDate').value,$('#wsVal').value,$('#wsNote').value)) closeSheet(); }
+
+function pickCustomHours(cb){
+  window.__custCb=cb;
+  sheet(`<h3>Custom duration</h3>
+    <p class="note" style="margin-bottom:12px">Set any length you like — decimals are fine (e.g. 14.5 for fourteen and a half hours).</p>
+    <div class="field"><label>Hours</label><input class="input mono" type="number" inputmode="decimal" id="custH" placeholder="e.g. 14" step="0.5" min="0.5"></div>
+    <button class="btn primary" onclick="submitCustomHours()">Set duration</button>`);
+  setTimeout(()=>{ const e=$('#custH'); if(e){ e.focus(); e.addEventListener('keydown',ev=>{ if(ev.key==='Enter') submitCustomHours(); }); } },120);
+}
+function submitCustomHours(){ const v=parseFloat($('#custH').value); if(!isFinite(v)||v<=0){ toast('Enter a number of hours'); return; } closeSheet(); if(window.__custCb) window.__custCb(Math.round(v*100)/100); }
+
+function openImport(){
+  sheet(`<h3>Import weight history</h3>
+    <p class="note" style="margin-bottom:12px">Paste rows or pick a CSV. One weigh-in per line — a date and a number in any common order. Examples that all work:</p>
+    <div class="callout" style="margin-bottom:14px"><span class="mono" style="font-size:12px">2024-01-05, 84.2<br>06/01/2024 83.9<br>12 Jan 2024, 83.5</span></div>
+    <div class="field"><label>These numbers are in</label>
+      <div class="seg" id="impUnit"><button data-u="kg" class="on">kg</button><button data-u="lb">lb</button><button data-u="st">stone</button></div></div>
+    <div class="field"><label>Paste data</label><textarea class="input" id="impText" placeholder="date, weight&#10;..."></textarea></div>
+    <button class="btn ghost sm" style="width:auto;margin-bottom:12px" onclick="document.getElementById('impFile').click()">📄 Choose CSV file instead</button>
+    <input type="file" id="impFile" accept=".csv,.txt,text/csv,text/plain" hidden>
+    <div id="impPreview"></div>
+    <button class="btn primary" onclick="runImport()">Preview & import</button>`);
+  let iu='kg';
+  $('#impUnit').querySelectorAll('button').forEach(b=>b.onclick=()=>{ iu=b.dataset.u; $('#impUnit').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); window._impUnit=iu; });
+  window._impUnit='kg';
+  $('#impFile').onchange=ev=>{ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{ $('#impText').value=r.result; toast('File loaded — review and import'); }; r.readAsText(f); };
+}
+function runImport(){
+  const text=$('#impText').value; const unit=window._impUnit||'kg';
+  const parsed=App.parseImport(text);
+  if(!parsed.length){ $('#impPreview').innerHTML=`<div class="callout" style="border-left-color:var(--danger);margin-bottom:12px">Couldn't find any date + weight pairs. Check each line has both.</div>`; return; }
+  const n=App.applyImport(parsed,unit);
+  closeSheet(); toast(`Imported ${n} weigh-in${n!==1?'s':''}`);
+  document.querySelector('#nav button[data-v="weight"]').click();
+}
+
+/* ---------- utils ---------- */
+function quickAdd(){ const el=$('#quickW'); if(!el) return; if(App.addWeight(todayISO(), el.value, '')) el.value=''; }
+function weekStart(d){ const x=new Date(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); x.setHours(0,0,0,0); return x; }
+function svgToPng(svgStr, w, h, scale, filename){
+  const blob=new Blob([svgStr],{type:'image/svg+xml;charset=utf-8'}); const url=URL.createObjectURL(blob); const img=new Image();
+  img.onload=()=>{ try{ const c=document.createElement('canvas'); c.width=Math.round(w*scale); c.height=Math.round(h*scale); const ctx=c.getContext('2d'); ctx.scale(scale,scale); ctx.drawImage(img,0,0,w,h); URL.revokeObjectURL(url);
+    c.toBlob(b=>{ if(!b){ toast('Export failed'); return; } const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1500); toast('Graph saved'); },'image/png'); }
+    catch(e){ toast('Export failed'); } };
+  img.onerror=()=>{ URL.revokeObjectURL(url); toast('Could not render image'); };
+  img.src=url;
+}
+function download(name,content,type){ const b=new Blob([content],{type}); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1500); }
+function escapeHTML(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* live home timer between full ticks */
+setInterval(()=>{ if(App.active){ const t=$('#homeTimer'); if(t) t.textContent=hms(Date.now()-App.active.start); } },1000);
+
+/* ---------- PWA: manifest + install (kept inline, single-file) ---------- */
+(function setupPWA(){
+  const iconSVG=`<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#6C8197'/><stop offset='.5' stop-color='#34D3C0'/><stop offset='1' stop-color='#FFD36B'/></linearGradient></defs><rect width='512' height='512' rx='112' fill='#0F1620'/><rect x='104' y='104' width='304' height='304' rx='76' fill='url(#g)'/></svg>`;
+  const iconURL=URL.createObjectURL(new Blob([iconSVG],{type:'image/svg+xml'}));
+  // apple touch icon
+  const al=document.createElement('link'); al.rel='apple-touch-icon'; al.href=iconURL; document.head.appendChild(al);
+  const fav=document.createElement('link'); fav.rel='icon'; fav.type='image/svg+xml'; fav.href=iconURL; document.head.appendChild(fav);
+  // manifest
+  const manifest={ name:'Phase', short_name:'Phase', description:'Weight, fasting and low-carb tracker',
+    start_url:'.', scope:'.', display:'standalone', background_color:'#0F1620', theme_color:'#0F1620',
+    icons:[{src:iconURL, sizes:'any', type:'image/svg+xml', purpose:'any'}] };
+  const mURL=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));
+  const ml=document.createElement('link'); ml.rel='manifest'; ml.href=mURL; document.head.appendChild(ml);
+
+  const card=document.getElementById('installCard'), btn=document.getElementById('installBtn'), iosHint=document.getElementById('iosHint');
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  let deferred=null;
+  window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferred=e; if(card) card.style.display=''; });
+  if(!isStandalone && isIOS && card){ card.style.display=''; if(btn) btn.style.display='none'; if(iosHint) iosHint.style.display='block'; }
+  if(btn) btn.onclick=async()=>{ if(!deferred){ toast('Use your browser menu → Add to home screen'); return; } deferred.prompt(); const r=await deferred.userChoice; deferred=null; if(r&&r.outcome==='accepted'){ toast('Installing…'); if(card) card.style.display='none'; } };
+})();
+
+App.init();
+</script>
+</body>
+</html>
